@@ -1,0 +1,237 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infrastructure Monitoring Dashboard</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+            min-height: 100vh;
+        }
+
+        header {
+            background: #0f172a;
+            color: white;
+            padding: 24px 8%;
+        }
+
+        header h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            color: #cbd5e1;
+            font-size: 14px;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .overview {
+            margin-bottom: 25px;
+        }
+
+        .overview h2 {
+            font-size: 22px;
+            margin-bottom: 8px;
+        }
+
+        .overview p {
+            color: #64748b;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        .card h3 {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 18px;
+        }
+
+        .status {
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .healthy {
+            color: #16a34a;
+        }
+
+        .unhealthy {
+            color: #dc2626;
+        }
+
+        .checking {
+            color: #d97706;
+        }
+
+        .actions {
+            margin-top: 30px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 22px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        #lastUpdated {
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px;
+            color: #64748b;
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Infrastructure Monitoring Dashboard</h1>
+    <p>Containerised Infrastructure Management System</p>
+</header>
+
+<main>
+
+    <section class="overview">
+        <h2>System Overview</h2>
+        <p>Monitor the health and availability of your infrastructure services.</p>
+    </section>
+
+    <section class="cards">
+
+        <div class="card">
+            <h3>Backend API</h3>
+            <div id="backendStatus" class="status checking">Checking...</div>
+        </div>
+
+        <div class="card">
+            <h3>Database Connectivity</h3>
+            <div id="databaseStatus" class="status checking">Checking...</div>
+        </div>
+
+        <div class="card">
+            <h3>Overall Infrastructure</h3>
+            <div id="systemStatus" class="status checking">Checking...</div>
+        </div>
+
+    </section>
+
+    <section class="actions">
+        <button onclick="checkInfrastructure()">Refresh Status</button>
+        <span id="lastUpdated">Waiting for health checks...</span>
+    </section>
+
+</main>
+
+<footer>
+    Infrastructure Management Lab | Docker · Nginx · FastAPI · PostgreSQL
+</footer>
+
+<script>
+    async function checkInfrastructure() {
+        const backend = document.getElementById("backendStatus");
+        const database = document.getElementById("databaseStatus");
+        const system = document.getElementById("systemStatus");
+        const updated = document.getElementById("lastUpdated");
+
+        backend.textContent = "Checking...";
+        database.textContent = "Checking...";
+        system.textContent = "Checking...";
+
+        backend.className = "status checking";
+        database.className = "status checking";
+        system.className = "status checking";
+
+        let backendHealthy = false;
+        let databaseHealthy = false;
+
+        try {
+            const response = await fetch("/health");
+            const data = await response.json();
+
+            backendHealthy = response.ok && data.status === "healthy";
+        } catch (error) {
+            backendHealthy = false;
+        }
+
+        try {
+            const response = await fetch("/health/database");
+            const data = await response.json();
+
+            databaseHealthy = response.ok &&
+                data.database === "connected" &&
+                data.status === "healthy";
+        } catch (error) {
+            databaseHealthy = false;
+        }
+
+        backend.textContent = backendHealthy ? "Operational" : "Unavailable";
+        backend.className = backendHealthy
+            ? "status healthy"
+            : "status unhealthy";
+
+        database.textContent = databaseHealthy ? "Connected" : "Disconnected";
+        database.className = databaseHealthy
+            ? "status healthy"
+            : "status unhealthy";
+
+        const overallHealthy = backendHealthy && databaseHealthy;
+
+        system.textContent = overallHealthy ? "Healthy" : "Degraded";
+        system.className = overallHealthy
+            ? "status healthy"
+            : "status unhealthy";
+
+        updated.textContent = "Last updated: " +
+            new Date().toLocaleString();
+    }
+
+    checkInfrastructure();
+</script>
+
+</body>
+</html>
